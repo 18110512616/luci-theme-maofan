@@ -70,7 +70,7 @@ function read_settings() {
 	let wallpaper_mode = lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing')));
 	let wan = trim('' + (cfg.get('maofan', 'main', 'wan') ?? 'auto'));
 	let brand_title = trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? ''));
-	let update_check = (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0';
+	let update_check = (cfg.get('maofan', 'main', 'update_check') ?? '0') != '0';
 	return {
 		wan: length(wan) ? wan : 'auto',
 		nav_layout: nav_layout == 'top' ? 'top' : 'side',

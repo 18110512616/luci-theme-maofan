@@ -1358,7 +1358,7 @@ let response = {
 	nat,
 	nat_running: fs.access('/tmp/maofan-nat.lock'),
 	update: {
-		enabled: (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0',
+		enabled: (cfg.get('maofan', 'main', 'update_check') ?? '0') != '0',
 		url: trim(cfg.get('maofan', 'main', 'update_url') ?? '') || 'https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/latest.json'
 	},
 	settings: {
@@ -1367,7 +1367,7 @@ let response = {
 		temp_layout: lc(trim('' + (cfg.get('maofan', 'main', 'temp_layout') ?? 'grid'))) == 'stack' ? 'stack' : 'grid',
 		brand_title: trim('' + (cfg.get('maofan', 'main', 'brand_title') ?? '')),
 		wallpaper_mode: lc(trim('' + (cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'))) || 'bing',
-		update_check: (cfg.get('maofan', 'main', 'update_check') ?? '1') != '0',
+		update_check: (cfg.get('maofan', 'main', 'update_check') ?? '0') != '0',
 		interfaces: map(
 			filter(wan_info.dump_list ?? [], item => item?.interface && item.interface != 'loopback'),
 			item => ({
