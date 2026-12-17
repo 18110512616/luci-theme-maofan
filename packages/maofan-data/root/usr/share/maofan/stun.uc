@@ -15,8 +15,13 @@ try {
 }
 
 const c = cursor();
-const host = trim(c.get('maofan', 'main', 'stun_host') ?? '') || 'stun6.gou.fan';
+let _cfg_host = trim(c.get('maofan', 'main', 'stun_host') ?? '');
+// 兼容历史配置：仍是上游那个个人 STUN 就当没配，走公共候选
+if (lc(_cfg_host) == 'stun6.gou.fan') _cfg_host = '';
+const host = _cfg_host;
 const port = +(c.get('maofan', 'main', 'stun_port') ?? 3478) || 3478;
+// 未配置时的公共 STUN 候选（按顺序尝试），不再依赖任何个人/上游服务器
+const DEFAULT_STUN = [['stun.miwifi.com', 3478], ['stun.cloudflare.com', 3478], ['stun.l.google.com', 19302]];
 const bus = connect();
 
 function ubus_call(obj, method, args) {
@@ -414,7 +419,7 @@ function probe_via_ucode(target_host, target_port, wan_ip, wan_dev, wan_status) 
 function probe_single_wan(w, candidates, has_bin, prev_entry) {
 	let wan_status = w?.status ?? {};
 	let res = {
-		server: host,
+		server: length(host) ? host : 'auto',
 		port,
 		time: time(),
 		wan_ip: w?.ip ?? null,
@@ -486,6 +491,9 @@ function probe_single_wan(w, candidates, has_bin, prev_entry) {
 	}
 
 	res.time = time();
+	// 自动模式下把实际用到的服务器写回，便于缓存比对与界面展示
+	if (!length(host) && res.actual_server)
+		res.server = res.actual_server;
 
 	// Keep existing valid NAT cache for the same WAN IP if this refresh failed transiently
 	if ((res.error || !res.public_ip) && type(prev_entry) == 'object' && !prev_entry.error && prev_entry.public_ip &&
@@ -506,9 +514,9 @@ if (prev_raw) {
 
 let has_bin = fs.access(STUN_BIN, 'x');
 
-// Primary: user-configured / stun6.gou.fan:3478; single domestic backup: stun.miwifi.com:3478
-let candidates = [[host, port]];
-for (let b in [['stun6.gou.fan', 3478], ['stun.miwifi.com', 3478]]) {
+// Primary: 用户配置的服务器（stun_host）；未配置则只用公共候选
+let candidates = length(host) ? [[host, port]] : [];
+for (let b in DEFAULT_STUN) {
 	let dup = false;
 	for (let ex in candidates) {
 		if (lc(ex[0]) == lc(b[0]) && ex[1] == b[1]) {

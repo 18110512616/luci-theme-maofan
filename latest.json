@@ -1,7 +1,8 @@
 {
-  "version": "1.3.7",
+  "version": "1.3.8",
   "date": "2026-12-17",
   "notes": [
+    "STUN 默认改用公共服务器（stun.miwifi.com → cloudflare → google 依次回退），不再依赖上游个人 STUN",
     "彻底移除仪表盘右上角「重启路由器」按钮的残留代码与样式",
     "清理 overview 页已无用的 reboot 调用与弹窗",
     "自建分支：更新地址指向 18110512616/luci-theme-maofan",
@@ -11,6 +12,6 @@
     "左侧功能面板宽度随窗口自适应（clamp 204~264px），矮窗收紧留白，超宽屏内容区限宽",
     "品牌标识默认 Router"
   ],
-  "release_url": "https://github.com/18110512616/luci-theme-maofan/releases/tag/v1.3.7",
+  "release_url": "https://github.com/18110512616/luci-theme-maofan/releases/tag/v1.3.8",
   "install_cmd": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)\""
 }

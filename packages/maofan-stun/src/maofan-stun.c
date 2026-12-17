@@ -456,7 +456,7 @@ static void print_result(int ok, const char *server, uint16_t port,
 }
 
 int main(int argc, char **argv) {
-	const char *host = "stun6.gou.fan";
+	const char *host = "stun.miwifi.com";
 	uint16_t port = 3478;
 	const char *forced_ip = NULL;
 	const char *wan_ip = NULL;

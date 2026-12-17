@@ -36,7 +36,8 @@ signal('SIGTERM', () => { running = false; });
 signal('SIGINT', () => { running = false; });
 
 const cfg = cursor();
-let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun6.gou.fan';
+let stun_host = trim(cfg.get('maofan', 'main', 'stun_host') ?? '');
+if (lc(stun_host) == 'stun6.gou.fan') stun_host = '';
 let auto_nat = (cfg.get('maofan', 'main', 'auto_nat') ?? '1') != '0';
 let wallpaper_mode = lc(trim(cfg.get('maofan', 'main', 'wallpaper_mode') ?? 'bing'));
 let wifi_query_mode = lc(trim('' + (cfg.get('maofan', 'main', 'wifi_query') ?? 'auto')));
@@ -784,7 +785,7 @@ function maybe_trigger_nat(now, mono, wan_info) {
 				need = true;
 				break;
 			}
-			if (wnat.wan_ip != w.ip || wnat.device != w.device || wnat.server != stun_host) {
+			if (wnat.wan_ip != w.ip || wnat.device != w.device || (length(stun_host) && wnat.server != stun_host)) {
 				need = true;
 				break;
 			}

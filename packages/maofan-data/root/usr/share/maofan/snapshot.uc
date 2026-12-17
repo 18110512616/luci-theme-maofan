@@ -1155,7 +1155,8 @@ sort(offline_list, (a, b) => {
 	return tb - ta;
 });
 
-let stun_host = cfg.get('maofan', 'main', 'stun_host') ?? 'stun6.gou.fan';
+let stun_host = trim(cfg.get('maofan', 'main', 'stun_host') ?? '');
+if (lc(stun_host) == 'stun6.gou.fan') stun_host = '';
 let raw_nat = parse(fs.readfile('/tmp/maofan-nat.json'));
 function match_wan_nat(raw_n, w, shost) {
 	if (!raw_n || type(raw_n) != 'object' || !w)
@@ -1165,7 +1166,7 @@ function match_wan_nat(raw_n, w, shost) {
 		entry = raw_n;
 	if (!entry || type(entry) != 'object')
 		return null;
-	if (entry.wan_ip != w.ip || entry.device != w.device || entry.server != shost)
+	if (entry.wan_ip != w.ip || entry.device != w.device || (length(shost) && entry.server != shost))
 		return null;
 	return entry;
 }

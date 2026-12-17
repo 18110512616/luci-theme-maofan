@@ -146,7 +146,7 @@ config main 'main'
 	option brand_title ''                                       # 留空自动读取固件名，可自定义如 'MaoWrt'
 	option nav_layout 'side'                                    # 导航栏位置：side（左侧边栏） / top（顶部导航栏）
 	option temp_layout 'grid'                                   # 温度显示方式：grid（双列并排） / stack（纵向对齐）
-	option stun_host 'stun6.gou.fan'                            # STUN 检测服务器
+	option stun_host ''                                         # STUN 服务器，留空＝自动依次尝试 stun.miwifi.com / stun.cloudflare.com / stun.l.google.com
 	option stun_port '3478'
 	option wan 'auto'                                           # 上联接口：auto（自动识别单/多 WAN，旁路由无 WAN 时自动回退到 lan）、单接口名或逗号列表如 'wan1,wan2'
 	option wifi_query 'auto'                                    # 无线信息查询方式：auto（遇到 Wi-Fi 7 mld-* 自动切 CLI） / ubus / cli
@@ -156,8 +156,8 @@ config main 'main'
 	option history_minutes '15'                                 # 实时曲线缓存时长（分钟）
 	option wallpaper_mode 'bing'                                # 登录页壁纸：bing / local / gradient / custom
 	option wallpaper_url ''                                     # wallpaper_mode='custom' 时的图片 API 地址
-	option update_check '1'                                     # 浏览器端 24h 更新检查（设为 0 关闭）
-	option update_url 'https://mao.fan/openwrt/theme/latest.json'
+	option update_check '0'                                     # 浏览器端 24h 更新检查（默认关闭）
+	option update_url 'https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/latest.json'
 ```
 
 - **本地自定义登录页壁纸**：直接将 `.jpg` / `.jpeg` / `.png` / `.webp` 图片放入路由器 `/www/luci-static/maofan/background/`，登录页会自动优先随机轮播。
