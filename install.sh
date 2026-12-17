@@ -6,7 +6,7 @@
 set -eu
 
 REPO="18110512616/luci-theme-maofan"
-DEFAULT_VER="1.3.9"
+DEFAULT_VER="1.3.10"
 DEFAULT_REL="r1"
 META_URL="https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/latest.json"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
@@ -262,9 +262,24 @@ download_asset() {
 	return 1
 }
 
-PKG1="maofan-data_${PKG_VER}_all.ipk"
-PKG2="luci-app-maofan_${PKG_VER}_all.ipk"
-PKG3="luci-theme-maofan_${PKG_VER}_all.ipk"
+PKG_DATA="maofan-data"
+PKG_APP="luci-app-maofan"
+PKG_THEME="luci-theme-maofan"
+
+# 同一版本可能存在多种发布资产名：CI 产物为 <包>_<版本>-1_all.ipk，早期手工包为
+# <包>_<版本>-r1_all.ipk，v1.3.9 起还额外提供不带版本号的 <包>_all.ipk。
+# 依次尝试，取第一个下载成功的，后续 SHA256 校验与安装都按实际文件名走。
+resolve_pkg() {
+	_var="$1"; _base="$2"; _cv="${VERSION%%-r*}"
+	for _cand in "${_base}_${_cv}-1_all.ipk" "${_base}_${_cv}-r1_all.ipk" "${_base}_all.ipk"; do
+		if download_asset "$_cand" >/dev/null 2>&1 && [ -s "$TMP_DIR/$_cand" ]; then
+			eval "$_var=\"\$_cand\""
+			return 0
+		fi
+		rm -f "$TMP_DIR/$_cand"
+	done
+	return 1
+}
 
 detect_stun_arch() {
 	m="$(uname -m 2>/dev/null || true)"
@@ -295,10 +310,15 @@ if [ -n "$STUN_ARCH" ]; then
 	STUN_ASSET="maofan-stun-${STUN_ARCH}"
 fi
 
-for f in "$PKG1" "$PKG2" "$PKG3"; do
-	log "正在下载 ${f}..."
-	download_asset "$f" || die "下载 ${f} 失败，请检查网络或尝试设置 MIRROR=https://ghfast.top/"
-done
+log "正在下载 maofan-data..."
+resolve_pkg PKG1 "$PKG_DATA" || die "下载 maofan-data 安装包失败，请检查网络或尝试设置 MIRROR=https://ghfast.top/"
+log "正在下载 ${PKG1}"
+log "正在下载 luci-app-maofan..."
+resolve_pkg PKG2 "$PKG_APP" || die "下载 luci-app-maofan 安装包失败，请检查网络或尝试设置 MIRROR=https://ghfast.top/"
+log "正在下载 ${PKG2}"
+log "正在下载 luci-theme-maofan..."
+resolve_pkg PKG3 "$PKG_THEME" || die "下载 luci-theme-maofan 安装包失败，请检查网络或尝试设置 MIRROR=https://ghfast.top/"
+log "正在下载 ${PKG3}"
 
 STUN_DOWNLOADED=0
 if [ -n "$STUN_ASSET" ]; then

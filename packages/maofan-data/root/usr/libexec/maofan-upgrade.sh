@@ -187,9 +187,9 @@ fi
 
 PKG_VER="${TARGET_VER}-${DEFAULT_REL}"
 TAG_VER="v${TARGET_VER}"
-PKG1="maofan-data_${PKG_VER}_all.ipk"
-PKG2="luci-app-maofan_${PKG_VER}_all.ipk"
-PKG3="luci-theme-maofan_${PKG_VER}_all.ipk"
+PKG_DATA="maofan-data"
+PKG_APP="luci-app-maofan"
+PKG_THEME="luci-theme-maofan"
 BASE_URL="https://github.com/${REPO}/releases/download/${TAG_VER}"
 
 log_line "目标版本：${TAG_VER}（${PKG_VER}）"
@@ -246,10 +246,24 @@ detect_stun_arch() {
 log_line "下载 SHA256SUMS.txt…"
 download_asset "SHA256SUMS.txt" || fail "下载 SHA256SUMS.txt 失败（${TAG_VER} 可能尚未完成发布产物构建）"
 
-for f in "$PKG1" "$PKG2" "$PKG3"; do
-	log_line "下载 ${f}…"
-	download_asset "$f" || fail "下载 ${f} 失败，请切换加速镜像开关或检查网络后重试"
-done
+# 同一版本可能存在多种资产名：CI 产物 <包>_<版本>-1_all.ipk、早期手工包 <包>_<版本>-r1_all.ipk、
+# v1.3.9 起额外提供的稳定名 <包>_all.ipk。依次尝试，取第一个可下载的。
+resolve_pkg() {
+	_var="$1"; _base="$2"
+	for _cand in "${_base}_${TARGET_VER}-1_all.ipk" "${_base}_${TARGET_VER}-${DEFAULT_REL}_all.ipk" "${_base}_all.ipk"; do
+		log_line "下载 ${_cand}…"
+		if download_asset "$_cand"; then
+			eval "$_var=\"\$_cand\""
+			return 0
+		fi
+		rm -f "$TMP_DIR/$_cand"
+	done
+	return 1
+}
+
+resolve_pkg PKG1 "$PKG_DATA" || fail "下载 maofan-data 安装包失败，请切换加速镜像开关或检查网络后重试"
+resolve_pkg PKG2 "$PKG_APP"  || fail "下载 luci-app-maofan 安装包失败，请切换加速镜像开关或检查网络后重试"
+resolve_pkg PKG3 "$PKG_THEME" || fail "下载 luci-theme-maofan 安装包失败，请切换加速镜像开关或检查网络后重试"
 
 STUN_ARCH="$(detect_stun_arch)"
 STUN_ASSET=""
