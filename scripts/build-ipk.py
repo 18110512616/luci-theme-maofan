@@ -2,6 +2,7 @@
 """Build architecture-independent opkg packages without an SDK. Native APKs: use SDK Makefiles."""
 from pathlib import Path
 import io
+import re
 import tarfile
 import hashlib
 import time
@@ -9,7 +10,26 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist'
 OUT.mkdir(exist_ok=True)
-VERSION = '1.3.0-r1'
+
+
+def _read_version():
+	"""从各包 Makefile 读取 PKG_VERSION/PKG_RELEASE，保证与源码版本一致"""
+	vers = {}
+	for mk in sorted((ROOT / 'packages').glob('*/Makefile')):
+		text = mk.read_text(encoding='utf-8', errors='ignore')
+		v = re.search(r'^PKG_VERSION:=\s*(\S+)', text, re.M)
+		r = re.search(r'^PKG_RELEASE:=\s*(\S+)', text, re.M)
+		if v:
+			vers[mk.parent.name] = f'{v.group(1)}-{r.group(1) if r else "1"}'
+	if not vers:
+		raise SystemExit('未找到任何 PKG_VERSION，无法确定打包版本')
+	uniq = set(vers.values())
+	if len(uniq) != 1:
+		raise SystemExit(f'各包版本不一致: {vers}')
+	return uniq.pop()
+
+
+VERSION = _read_version()
 BUILD_MTIME = int(time.time())
 
 DEPS = {
