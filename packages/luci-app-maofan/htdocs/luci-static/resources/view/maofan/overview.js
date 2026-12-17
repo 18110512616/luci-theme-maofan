@@ -78,12 +78,6 @@ var nat = rpc.declare({
 	expect: {}
 });
 
-var reboot = rpc.declare({
-	object: 'system',
-	method: 'reboot',
-	expect: {}
-});
-
 function hasMenuPath(tree, path) {
 	if (!tree || typeof tree !== 'object' || !path)
 		return false;
@@ -189,32 +183,6 @@ return view.extend({
 				return upgradeStatus();
 			},
 			nat: nat,
-			reboot: function() {
-				return new Promise(function(resolve, reject) {
-					ui.showModal('重启路由器', [
-						E('p', {}, '重启期间网络会暂时断开，确定继续吗？'),
-						E('div', { 'class': 'right' }, [
-							E('button', {
-								'class': 'btn',
-								'click': function() {
-									ui.hideModal();
-									resolve(false);
-								}
-							}, '取消'),
-							E('button', {
-								'class': 'btn cbi-button-negative',
-								'click': function() {
-									ui.hideModal();
-									reboot().then(function() {
-										ui.awaitReconnect();
-										resolve(true);
-									}, reject);
-								}
-							}, '确定重启')
-						])
-					]);
-				});
-			}
 		});
 		return root;
 	},

@@ -227,18 +227,6 @@ html[data-darkmode="true"] .mf-dashboard {
 	filter: brightness(1.06);
 }
 
-.mf-reboot-btn {
-	padding: 5px 11px;
-	font-size: 12px;
-	border-radius: 8px;
-	gap: 5px;
-}
-
-.mf-reboot-btn .mf-btn-ico {
-	width: 13px;
-	height: 13px;
-}
-
 .mf-btn-xs {
 	padding: 4px 9px;
 	font-size: 11px;
@@ -4107,7 +4095,7 @@ html[data-darkmode="true"] .mf-cg-tooltip {
  * v0.7.1 Mobile Responsive Audit & Polish
  * ============================================================================ */
 @media (max-width: 520px) {
-	/* Top bar: balanced model title & compact reboot button */
+	/* Top bar: balanced model title */
 	.mf-top {
 		gap: 10px;
 		margin-bottom: 10px;
@@ -4120,19 +4108,6 @@ html[data-darkmode="true"] .mf-cg-tooltip {
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.mf-reboot-btn {
-		padding: 5px 10px;
-		font-size: 12px;
-		border-radius: 9px;
-		gap: 5px;
-		flex: none;
-		white-space: nowrap;
-	}
-	.mf-reboot-btn .mf-btn-ico {
-		width: 13px;
-		height: 13px;
-	}
-
 	/* 2x2 KPI cards: prevent NAT & Connections crowding */
 	.mf-kpi {
 		padding: 12px;
@@ -4923,10 +4898,6 @@ html[data-darkmode="true"] .mf-sort-menu {
 }
 
 @media (max-width: 520px) {
-	.mf-reboot-btn {
-		padding: 5px 10px;
-		font-size: 11.5px;
-	}
 	.mf-set-foot {
 		flex-direction: column;
 		align-items: stretch;
