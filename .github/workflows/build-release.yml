@@ -63,6 +63,12 @@ jobs:
           python3 scripts/build-ipk.py
           python3 tests/check_packages.py
           cp dist/*_all.ipk release-assets/
+          # 额外发一份「不带版本号」的稳定文件名，供固件用 releases/latest/download/<name> 拉最新版
+          for f in dist/*_all.ipk; do
+            base=$(basename "$f")          # luci-theme-maofan_1.3.9-1_all.ipk
+            pkg=${base%%_*}                # luci-theme-maofan
+            cp "$f" "release-assets/${pkg}_all.ipk"
+          done
           (cd release-assets && sha256sum *_all.ipk maofan-stun-linux-* > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
 
