@@ -1583,31 +1583,12 @@ function mount(root, api) {
 		ghLink.setAttribute('aria-label', 'GitHub 项目主页');
 		ghLink.appendChild(ghSvg);
 
-		var heartSvg = svgNode('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', class: 'mf-heart-ico' });
-		heartSvg.appendChild(svgNode('path', {
-			fill: 'none',
-			stroke: 'currentColor',
-			'stroke-width': '1.5',
-			'stroke-linecap': 'round',
-			'stroke-linejoin': 'round',
-			d: 'M8 13.7S2 9.8 2 5.4A3.2 3.2 0 0 1 8 3.6a3.2 3.2 0 0 1 6 1.8c0 4.4-6 8.3-6 8.3z'
-		}));
-		var sponsorLink = el('a', 'mf-set-link mf-set-sponsor');
-		sponsorLink.href = 'https://mao.fan/fadian';
-		sponsorLink.target = '_blank';
-		sponsorLink.rel = 'noreferrer';
-		sponsorLink.title = '为爱发电 · 请作者喝杯咖啡';
-		sponsorLink.setAttribute('aria-label', '赞赏支持');
-		sponsorLink.appendChild(heartSvg);
-
 		var checkUpdBtn = el('button', 'mf-set-link-btn', '检查更新');
 		checkUpdBtn.type = 'button';
 		var footMeta = add(el('div', 'mf-set-foot-meta'), [
 			add(el('span', 'mf-set-ver-group'), [ghLink, verMeta]),
 			el('span', 'mf-set-sep', '·'),
-			checkUpdBtn,
-			el('span', 'mf-set-sep', '·'),
-			sponsorLink
+			checkUpdBtn
 		]);
 
 		var cancelBtn = el('button', 'mf-btn mf-btn-sm', '取消');
@@ -2016,12 +1997,7 @@ function mount(root, api) {
 		var natBadge = el('span', 'mf-badge muted', '尚未检测');
 		var natValWrap = add(el('div', 'mf-kpi-val mf-kpi-badge-wrap'), [natBadge]);
 		var natNote = el('span', 'mf-note', '等待检测');
-		var natExtLink = el('a', 'mf-kpi-ext-link', '测 NAT ↗');
-		natExtLink.href = 'https://mao.fan/mynat';
-		natExtLink.target = '_blank';
-		natExtLink.rel = 'noreferrer';
-		natExtLink.title = '前往 mao.fan/mynat 在线检测 NAT 类型';
-		var natFoot = add(el('div', 'mf-nat-foot'), [natNote, natExtLink]);
+		var natFoot = add(el('div', 'mf-nat-foot'), [natNote]);
 		add(natCard, [natHead, natValWrap, natFoot]);
 
 		var metrics = add(el('div', 'mf-metrics'), [

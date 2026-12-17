@@ -26,6 +26,8 @@
 	--mf-primary: #2c2f34;
 	--mf-primary-fg: #ffffff;
 	--mf-shadow: 0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+	/* 侧栏宽度跟随窗口宽度自适应：窄屏 204px，宽屏最多 264px */
+	--mf-sidebar-w: clamp(204px, 15vw, 264px);
 	/* Align underlying Bootstrap tokens */
 	--background-color-high: #ffffff;
 	--background-color-medium: #f6f8fa;
@@ -92,7 +94,7 @@ body {
 body > header {
 	position: fixed;
 	inset: 0 auto 0 0;
-	width: 228px;
+	width: var(--mf-sidebar-w);
 	display: flex;
 	flex-direction: column;
 	box-sizing: border-box;
@@ -100,6 +102,9 @@ body > header {
 	padding: 20px 14px 16px;
 	overflow-y: auto;
 	overflow-x: hidden;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--mf-border) transparent;
 	background: var(--mf-card);
 	border-right: 1px solid var(--mf-border);
 	box-shadow: none;
@@ -459,7 +464,7 @@ header #indicators [data-indicator][data-clickable]:hover {
 
 /* Main Content & Footer */
 #maincontent.container {
-	margin: 0 0 0 228px;
+	margin: 0 0 0 var(--mf-sidebar-w);
 	padding: 24px 28px;
 	max-width: none;
 	width: auto;
@@ -467,7 +472,7 @@ header #indicators [data-indicator][data-clickable]:hover {
 }
 
 body > footer {
-	margin: 0 28px 18px 256px;
+	margin: 0 28px 18px calc(var(--mf-sidebar-w) + 28px);
 	padding: 12px 0 0;
 	color: var(--mf-muted);
 	font-size: 11px;
@@ -494,6 +499,29 @@ body > footer a {
 body > footer a:hover {
 	color: var(--mf-ink);
 	text-decoration: underline;
+}
+
+/* 矮窗口自适应：侧栏垂直留白收紧，菜单尽量一屏放下 */
+@media (min-width: 801px) and (max-height: 760px) {
+	body > header {
+		padding: 12px 12px 10px;
+	}
+	header .brand,
+	header .brand:hover {
+		padding: 8px 6px 12px;
+		margin-bottom: 8px;
+	}
+	.mf-sidebar-foot {
+		margin-top: 10px;
+	}
+}
+
+/* 超宽屏：内容区不再拉满，控制在舒适阅读宽度 */
+@media (min-width: 1800px) {
+	#maincontent.container {
+		max-width: 1640px;
+		margin-right: auto;
+	}
 }
 
 /* Desktop Collapsible Mini-Rail Sidebar (68px) */
