@@ -19,6 +19,7 @@ endef
 define Package/maofan-data/install
 	$(CP) ./root/. $(1)/
 	chmod 0755 \
+		$(1)/etc/uci-defaults/50-maofan-defaults \
 		$(1)/etc/init.d/maofan-collector \
 		$(1)/usr/libexec/maofan-run \
 		$(1)/usr/libexec/maofan-upgrade.sh \
