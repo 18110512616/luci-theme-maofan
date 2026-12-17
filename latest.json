@@ -1,7 +1,8 @@
 {
-  "version": "1.3.5",
+  "version": "1.3.6",
   "date": "2026-12-17",
   "notes": [
+    "仪表面板去掉右上角「重启路由器」按钮",
     "自建分支：更新地址指向 18110512616/luci-theme-maofan",
     "静默版本检查默认关闭（先启 uci-defaults 兜底，设置里可手动打开）",
     "移除页脚主题链接、移除仪表盘「常用入口」与「物理接口」卡片",
@@ -9,6 +10,6 @@
     "左侧功能面板宽度随窗口自适应（clamp 204~264px），矮窗收紧留白，超宽屏内容区限宽",
     "品牌标识默认 Router"
   ],
-  "release_url": "https://github.com/18110512616/luci-theme-maofan/releases/tag/v1.3.5",
+  "release_url": "https://github.com/18110512616/luci-theme-maofan/releases/tag/v1.3.6",
   "install_cmd": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)\""
 }

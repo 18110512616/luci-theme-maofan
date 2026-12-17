@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.3.5';
+var VERSION = '1.3.6';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -1907,16 +1907,7 @@ function mount(root, api) {
 				updateModal.open(latestUpdateInfo);
 		};
 		var topLeft = add(el('div', 'mf-top-left'), [modelEl, updatePill]);
-		var rebootBtn = button('重启路由器', async function() {
-			try {
-				await api.reboot();
-			} catch (e) {
-				errorText = '重启失败：' + (e.message || e);
-				if (latest)
-					updateView(latest);
-			}
-		}, 'mf-btn mf-primary mf-reboot-btn', 'reboot');
-		var top = add(el('div', 'mf-top'), [topLeft, rebootBtn]);
+		var top = add(el('div', 'mf-top'), [topLeft]);
 
 		// Status banner
 		var statusDot = el('span', 'mf-pulse-dot');
