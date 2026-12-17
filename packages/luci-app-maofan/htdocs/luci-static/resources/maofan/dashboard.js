@@ -2031,24 +2031,6 @@ function mount(root, api) {
 			natCard
 		]);
 
-		// Full-width Hardware Ports Strip Card (Ethernet + USB)
-		var portsCard = el('section', 'mf-card mf-ports-bar-card');
-		var portsActivePill = el('span', 'mf-pill-muted', '');
-		var portsHeadLeft = add(el('div', 'mf-card-title-left'), [
-			icon('wired', 'mf-card-ico'),
-			el('h3', '', '物理接口'),
-			portsActivePill
-		]);
-		var portsLegend = add(el('span', 'mf-ports-legend'), [
-			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-up'), document.createTextNode('已连接')]),
-			add(el('span', 'mf-legend-item'), [el('i', 'mf-dot is-down'), document.createTextNode('未连接')])
-		]);
-		var portsCardHead = add(el('div', 'mf-card-head mf-ports-card-head'), [portsHeadLeft, portsLegend]);
-		var ethStripEl = el('div', 'mf-eth-strip');
-		var portsDivider = el('div', 'mf-ports-divider');
-		var usbStripEl = el('div', 'mf-usb-strip');
-		var hwPortsRow = add(el('div', 'mf-hwports-row'), [ethStripEl, portsDivider, usbStripEl]);
-		add(portsCard, [portsCardHead, hwPortsRow]);
 
 		// Traffic chart card (5m / 15m real-time rate + Today 24h / 7-day whole-home totals)
 		var trafficCard = el('section', 'mf-card mf-equal-card');
@@ -2344,24 +2326,10 @@ function mount(root, api) {
 		var wifiListEl = el('div', 'mf-wifi-list');
 		add(wifiCard, [wifiCardHead, wifiListEl]);
 
-		var quickCard = el('section', 'mf-card mf-quick-card');
-		var quickGrid = add(el('div', 'mf-quick-grid'), [
-			add(el('a', 'mf-quick-item'), [icon('wired', 'mf-ico'), el('span', '', '网络接口')]),
-			add(el('a', 'mf-quick-item'), [icon('alert', 'mf-ico'), el('span', '', '防火墙')]),
-			add(el('a', 'mf-quick-item'), [icon('clock', 'mf-ico'), el('span', '', '系统日志')]),
-			add(el('a', 'mf-quick-item'), [icon('disk', 'mf-ico'), el('span', '', '软件包')])
-		]);
-		quickGrid.children[0].href = urls.network || '/cgi-bin/luci/admin/network/network';
-		quickGrid.children[1].href = urls.firewall || '/cgi-bin/luci/admin/network/firewall';
-		quickGrid.children[2].href = urls.syslog || '/cgi-bin/luci/admin/status/syslog';
-		quickGrid.children[3].href = urls.software || '/cgi-bin/luci/admin/system/package-manager';
-		add(quickCard, [cardHeader('devices', '常用入口', ''), quickGrid]);
-		quickCard.style.display = 'none';
 
 		var rightBottomCol = add(el('div', 'mf-col-right-bottom'), [
 			hwCard,
-			wifiCard,
-			quickCard
+			wifiCard
 		]);
 
 		var rowMid = add(el('div', 'mf-row-mid'), [
@@ -2373,7 +2341,7 @@ function mount(root, api) {
 			rightBottomCol
 		]);
 
-		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom, portsCard]);
+		add(root, [top, statusEl, errorEl, metrics, rowMid, rowBottom]);
 
 		var overlayHelpers = {
 			icon: icon,
@@ -2422,12 +2390,6 @@ function mount(root, api) {
 			natBtn: natBtn,
 			natCard: natCard,
 			natTitleEl: natTitleEl,
-			portsCard: portsCard,
-			portsActivePill: portsActivePill,
-			hwPortsRow: hwPortsRow,
-			ethStripEl: ethStripEl,
-			portsDivider: portsDivider,
-			usbStripEl: usbStripEl,
 			trafficSubEl: trafficSubEl,
 			trafficViewBtns: trafficViewBtns,
 			chart: chartCtrl,
@@ -2479,7 +2441,6 @@ function mount(root, api) {
 			featuresWrap: featuresWrap,
 			wifiCard: wifiCard,
 			wifiListEl: wifiListEl,
-			quickCard: quickCard
 		};
 		return ui;
 	}
@@ -2676,63 +2637,6 @@ function mount(root, api) {
 			deviceDrawer.sync(allDeviceList);
 	}
 
-	function makePortNode(p) {
-		var up = !!p.up;
-		var isUsb = p.media === 'usb';
-		var slow = !isUsb && up && p.speed > 0 && p.speed <= 100;
-		var item = el('div', 'mf-port-item ' + (up ? 'is-up' : 'is-down') + (slow ? ' is-slow' : ''));
-		var iconBox = el('div', 'mf-port-icon');
-		iconBox.appendChild(createPortSvg(p.media));
-		if (p.role === 'wan')
-			iconBox.appendChild(el('span', 'mf-port-wan-badge', 'W'));
-		var label = p.label || p.name;
-		var duplexText = p.duplex === 'full' ? '全双工' : (p.duplex === 'half' ? '半双工' : '');
-		var speedText = isUsb
-			? (up ? (p.usb_gen || '已连接') : '未连接')
-			: formatPortSpeed(p.speed, up);
-		if (isUsb) {
-			item.title = label + ' · ' + (up ? ('已连接 · ' + (p.product || 'USB 设备')) : '未插入设备');
-		} else {
-			item.title = label + ' (' + p.name + ') · ' + (up ? '已连接' : '未连接') +
-				(p.speed > 0 ? (' · ' + p.speed + ' Mbps') : '') +
-				(duplexText ? (' · ' + duplexText) : '');
-		}
-		add(item, [
-			iconBox,
-			el('span', 'mf-port-name', label),
-			el('span', 'mf-port-speed', speedText)
-		]);
-		return item;
-	}
-
-	function updatePorts(ports, usbPorts) {
-		var ethList = ports || [];
-		var usbList = usbPorts || [];
-		var total = ethList.length + usbList.length;
-		if (!total) {
-			ui.portsCard.style.display = 'none';
-			return;
-		}
-		ui.portsCard.style.display = '';
-		var upCnt = ethList.filter(function(p) { return p.up; }).length +
-			usbList.filter(function(p) { return p.up; }).length;
-		setText(ui.portsActivePill, '已连接 ' + upCnt + ' / ' + total);
-
-		ui.ethStripEl.replaceChildren.apply(ui.ethStripEl, ethList.map(makePortNode));
-		ui.ethStripEl.style.setProperty('--mf-port-cnt', String(Math.max(1, ethList.length)));
-		ui.ethStripEl.style.display = ethList.length ? '' : 'none';
-		if (usbList.length) {
-			ui.portsDivider.style.display = ethList.length ? '' : 'none';
-			ui.usbStripEl.style.display = '';
-			ui.usbStripEl.style.setProperty('--mf-port-cnt', String(usbList.length));
-			ui.usbStripEl.replaceChildren.apply(ui.usbStripEl, usbList.map(makePortNode));
-		} else {
-			ui.portsDivider.style.display = 'none';
-			ui.usbStripEl.style.display = 'none';
-			ui.usbStripEl.style.removeProperty('--mf-port-cnt');
-		}
-	}
-
 	function updateRadios(radios) {
 		var list = (radios || []).filter(function(r) {
 			// #31: hide empty backhaul/mesh virtual radios so primary SSIDs stay clean
@@ -2740,11 +2644,9 @@ function mount(root, api) {
 		});
 		if (!list.length) {
 			ui.wifiCard.style.display = 'none';
-			ui.quickCard.style.display = '';
 			return;
 		}
 		ui.wifiCard.style.display = '';
-		ui.quickCard.style.display = 'none';
 		var rows = list.map(function(r) {
 			var is6g = r.band === '6 GHz';
 			var is5g = r.band === '5 GHz';
@@ -2990,7 +2892,6 @@ function mount(root, api) {
 		renderTrafficChart();
 
 		// Hardware ports full-width bar
-		updatePorts(s.ports, s.usb_ports);
 
 		// Internet info (PPPoE = green, DHCP/Static = yellow, offline = red)
 		if (isMultiWan) {
