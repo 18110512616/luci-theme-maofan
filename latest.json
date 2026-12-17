@@ -1,0 +1,11 @@
+{
+  "version": "1.3.0",
+  "date": "2026-12-17",
+  "notes": [
+    "本仓为自建分支：更新地址、安装脚本、设置页与页脚链接全部指向 18110512616/luci-theme-maofan",
+    "功能与上游 huladabang/luci-theme-maofan v1.3.0 一致，后续定制在本仓迭代",
+    "升级包从本仓 Releases v1.3.0 下载，校验 SHA256SUMS.txt"
+  ],
+  "release_url": "https://github.com/18110512616/luci-theme-maofan/releases/tag/v1.3.0",
+  "install_cmd": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)\""
+}

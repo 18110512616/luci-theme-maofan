@@ -3,6 +3,10 @@
 专为 **OpenWrt / ImmortalWrt / iStoreOS（23.05 / 24.10 / 25.12+ ucode LuCI）** 打造的现代极简主题与家庭网络仪表盘。  
 设计目标：**克制、清晰、数据诚实、低闪存写入、全端自适应**，在不修改原有网络、防火墙、无线与加速配置的前提下，为 OpenWrt 带来接近商业旗舰路由器的日常管理体验。
 
+> **本仓说明**：这是 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 的自建分支（Apache-2.0）。
+> 更新检查、一键安装脚本、设置页与页脚的链接已全部指向本仓 `18110512616/luci-theme-maofan`；
+> 上游更新用 `git fetch upstream && git merge upstream/main` 跟进。
+
 ---
 
 ## 界面预览
@@ -36,29 +40,29 @@
 ### 方式一：国内加速一行安装（推荐国内直连环境）
 
 ```sh
-sh -c "$(curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh || wget -qO- https://ghfast.top/https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh)"
+sh -c "$(curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh || wget -qO- https://ghfast.top/https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)"
 ```
 
 ### 方式二：GitHub 官方直连一行安装
 
 ```sh
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh || wget -qO- https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh)"
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh || wget -qO- https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)"
 ```
 
 ### 常用参数
 
 ```sh
 # 仅安装/升级，不自动切换当前主题
-curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh | sh -s -- --no-enable
+curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh | sh -s -- --no-enable
 
 # 安装指定版本
-curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh | sh -s -- --version 1.3.0
+curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh | sh -s -- --version 1.3.0
 
 # 指定自定义 GitHub 镜像前缀
-MIRROR="https://ghfast.top/" sh -c "$(curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh)"
+MIRROR="https://ghfast.top/" sh -c "$(curl -fsSL https://ghfast.top/https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh)"
 
 # 一键安全卸载（自动切回 Argon / Bootstrap，不改动任何网络配置）
-curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/install.sh | sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/install.sh | sh -s -- --uninstall
 ```
 
 ---
@@ -82,7 +86,7 @@ curl -fsSL https://raw.githubusercontent.com/huladabang/luci-theme-maofan/main/i
 
 ### 手动下载 `.ipk` 安装
 
-从 [Releases](https://github.com/huladabang/luci-theme-maofan/releases) 下载最新版本的三个架构无关安装包并上传至路由器 `/tmp/`：
+从 [Releases](https://github.com/18110512616/luci-theme-maofan/releases) 下载最新版本的三个架构无关安装包并上传至路由器 `/tmp/`：
 
 ```sh
 opkg install /tmp/maofan-data_*.ipk /tmp/luci-app-maofan_*.ipk /tmp/luci-theme-maofan_*.ipk

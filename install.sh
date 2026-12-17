@@ -1,14 +1,14 @@
 #!/bin/sh
 # MaoFan（猫点饭）OpenWrt / ImmortalWrt 一键安装、升级与卸载脚本
 # 兼容 OpenWrt / ImmortalWrt / iStoreOS 23.05 / 24.10 (opkg) 及 25.12+ (apk)
-# 项目主页：https://github.com/huladabang/luci-theme-maofan
+# 项目主页：https://github.com/18110512616/luci-theme-maofan（自建分支，上游 huladabang/luci-theme-maofan）
 
 set -eu
 
-REPO="huladabang/luci-theme-maofan"
+REPO="18110512616/luci-theme-maofan"
 DEFAULT_VER="1.3.0"
 DEFAULT_REL="r1"
-META_URL="https://mao.fan/openwrt/theme/latest.json"
+META_URL="https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/latest.json"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 MANIFEST_FILE="/etc/maofan/installed-files.list"
 
