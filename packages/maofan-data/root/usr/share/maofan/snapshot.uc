@@ -1268,6 +1268,17 @@ if (!nat) {
 	}
 }
 
+/* 机型显示名可覆盖：/etc/maofan/model 写一行文本，面板顶部就显示这一行
+ * （x86 虚拟机的 DMI 型号是 "QEMU Standard PC (Q35 + ICH9, 2009)" 这类无意义串，
+ *  固件侧放这个文件即可固定成自定机型名；文件不存在时仍走 DMI 探测） */
+function model_override() {
+	let v = fs.readfile('/etc/maofan/model');
+	if (v == null)
+		return '';
+	let t = trim('' + v);
+	return length(t) ? t : '';
+}
+
 function clean_board_model(b) {
 	let raw = trim('' + (b?.model ?? ''));
 	// Strip useless x86 DMI placeholder tokens like "Default string", "To be filled by O.E.M."
@@ -1282,11 +1293,13 @@ function clean_board_model(b) {
 	return length(host) ? host : (length(raw) ? raw : 'OpenWrt');
 }
 
+let ov_model = model_override();
+
 let response = {
 	time: now,
 	uptime: info.uptime,
 	board: {
-		model: clean_board_model(board),
+		model: length(ov_model) ? ov_model : clean_board_model(board),
 		release: board.release?.description
 	},
 	wan: {
