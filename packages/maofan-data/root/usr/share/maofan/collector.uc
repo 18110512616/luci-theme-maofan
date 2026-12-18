@@ -180,6 +180,24 @@ function read_nlbw_totals() {
 	return totals;
 }
 
+// nlbwmon counters are only useful while they keep advancing. Some builds commit the
+// database rarely (or stop committing entirely), which makes every 30s delta equal zero
+// and turns "today's traffic" into a wall of 0 KB. Treat a frozen sample as unavailable
+// so the built-in conntrack accounting takes over.
+function totals_equal(a, b) {
+	if (a == null || b == null)
+		return false;
+	let ak = keys(a);
+	if (length(ak) != length(keys(b)))
+		return false;
+	for (let mac in ak) {
+		let x = a[mac], y = b[mac];
+		if (!y || x.rx != y.rx || x.tx != y.tx)
+			return false;
+	}
+	return true;
+}
+
 function load_existing(now, wan_info) {
 	let raw = fs.readfile(HISTORY_PATH);
 	if (!raw)
@@ -232,10 +250,13 @@ let gateway_latency_ip = null;
 // eliminating nlbwmon's 30s refresh lag while keeping nlbwmon for accurate daily/monthly totals.
 const CT_LIVE_INTERVAL = 3;
 const CT_DEVICE_INTERVAL = 12;
+const NLBW_STALE_SEC = 300;
 let accounting_source = 'none';
 let nlbw_probe_done = false;
 let nlbw_available = false;
 let last_nlbw_check_mono = -300;
+let nlbw_last_change_mono = null;
+let nlbw_stale_until_mono = 0;
 let ct_enabled_tried = false;
 const ct_flow_baselines = {};
 let ct_totals = {};
@@ -974,7 +995,7 @@ while (running) {
 
 	// 3. Per-device accounting rate, known-client roster & daily stats
 	// Probe nlbwmon availability once on start (and re-check every 5 min if absent).
-	if (mono != null && (!nlbw_probe_done || (!nlbw_available && (mono - last_nlbw_check_mono) >= 300))) {
+	if (mono != null && (!nlbw_probe_done || (!nlbw_available && (mono - last_nlbw_check_mono) >= 300 && mono >= nlbw_stale_until_mono))) {
 		last_nlbw_check_mono = mono;
 		nlbw_probe_done = true;
 		if (!length(keys(lan_ip_to_mac)))
@@ -986,6 +1007,7 @@ while (running) {
 				prev_totals_mono = mono;
 			}
 			nlbw_available = true;
+			nlbw_last_change_mono = null;
 			accounting_source = 'nlbwmon';
 		} else {
 			nlbw_available = false;
@@ -1018,6 +1040,18 @@ while (running) {
 		let totals = null;
 		if (nlbw_available) {
 			totals = read_nlbw_totals();
+			if (totals != null) {
+				if (nlbw_last_change_mono == null || (prev_totals != null && !totals_equal(prev_totals, totals)))
+					nlbw_last_change_mono = mono;
+				if (nlbw_last_change_mono != null && (mono - nlbw_last_change_mono) >= NLBW_STALE_SEC) {
+					// Counters frozen for too long (database not committing, broken daemon):
+					// stop trusting nlbwmon and re-probe only after a cooldown.
+					nlbw_available = false;
+					nlbw_last_change_mono = null;
+					nlbw_stale_until_mono = mono + 1800;
+					totals = null;
+				}
+			}
 			if (totals == null) {
 				nlbw_available = false;
 				prev_totals = null;
