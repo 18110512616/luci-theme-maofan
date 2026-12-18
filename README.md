@@ -78,7 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/18110512616/luci-theme-maofan/main/
 | **iStoreOS（基于 23.05 / 24.10）** | `opkg` | 支持 | 保留 iStore 侧栏入口与原生菜单 |
 | OpenWrt 21.02 / 22.03 / 旧版 Lua LEDE | `opkg` | 不支持 | 仅支持 ucode 模板引擎的现代 LuCI |
 
-> **零额外依赖开箱即用**：整套安装体积不足 0.5 MB。内置约 60 KB 纯 C 静态 `maofan-stun` 工具（全架构零库依赖，摆脱 `ucode-mod-socket` 冲突）；未安装 `nlbwmon` 时自动启用内核 `nf_conntrack_acct` 统计单设备实时速率与今日/近 7 天流量（已安装 `nlbwmon` 时自动优先使用并支持月度统计；若检测到 `nlbwmon` 计数停滞超过 5 分钟，则自动回退 `conntrack` 并冷却 30 分钟再探测）。
+> **零额外依赖开箱即用**：整套安装体积不足 0.5 MB。内置约 60 KB 纯 C 静态 `maofan-stun` 工具（全架构零库依赖，摆脱 `ucode-mod-socket` 冲突）；未安装 `nlbwmon` 时自动启用内核 `nf_conntrack_acct` 统计单设备实时速率与今日/近 7 天流量（已安装 `nlbwmon` 时自动优先使用并支持月度统计）。
 
 ---
 
