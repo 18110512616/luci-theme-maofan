@@ -18,6 +18,12 @@ var connections = rpc.declare({
 	expect: {}
 });
 
+var wanRate = rpc.declare({
+	object: 'maofan',
+	method: 'wanrate',
+	expect: {}
+});
+
 var deviceSave = rpc.declare({
 	object: 'maofan',
 	method: 'device_save',
@@ -116,6 +122,9 @@ return view.extend({
 		dashboard.mount(root, {
 			snapshot: function(includeHistory) {
 				return snapshot(!!includeHistory);
+			},
+			wanRate: function() {
+				return wanRate();
 			},
 			connections: function(opts) {
 				opts = opts || {};

@@ -60,6 +60,37 @@ function strip_vlan(dev) {
 	return dot >= 0 ? substr(dev, 0, dot) : dev;
 }
 
+function has_counter(dev) {
+	if (type(dev) != 'string' || !length(dev))
+		return false;
+	return fs.readfile('/sys/class/net/' + dev + '/statistics/rx_bytes') != null;
+}
+
+// 统计口径选择：
+//   lan  —— 只有一个 eth 网口：WAN/LAN 共用同一块网卡，直接读 LAN 侧总量
+//   last —— 多个网口：读最后一个 eth 网口（通常就是 WAN 上联口）
+//   phys —— 末口是 LAN 桥成员（说明 WAN 不在末口），回落到各 WAN 的实际物理口
+function pick_count_device(lan_st) {
+	let ports = [];
+	for (let i = 0; i <= 31; i++) {
+		let name = 'eth' + i;
+		if (has_counter(name))
+			push(ports, name);
+	}
+	let lan_dev = type(lan_st?.l3_device) == 'string' && length(lan_st.l3_device) ? lan_st.l3_device : null;
+	if (!has_counter(lan_dev))
+		lan_dev = has_counter('br-lan') ? 'br-lan' : (length(ports) ? ports[0] : null);
+
+	if (length(ports) <= 1)
+		return { mode: 'lan', device: lan_dev };
+
+	let last = ports[length(ports) - 1];
+	let lan_ifname = type(lan_st?.l3_device) == 'string' && length(lan_st.l3_device) ? lan_st.l3_device : 'br-lan';
+	if (fs.stat('/sys/class/net/' + lan_ifname + '/brif/' + last) != null)
+		return { mode: 'phys', device: null };
+	return { mode: 'last', device: last };
+}
+
 function extract_gateway(st) {
 	for (let r in (st?.route ?? [])) {
 		if (r?.target == '0.0.0.0' && r?.mask == 0 && type(r?.nexthop) == 'string' && length(r.nexthop))
@@ -506,6 +537,12 @@ function resolve_wans(cfg_wan, dump_list, fw_zones, opts) {
 	let primary = null;
 	let up_dev_seen = {};
 	let up_devices = [];
+	let up_phy_seen = {};
+	let up_phy_devices = [];
+	let up_count_seen = {};
+	let up_count_devices = [];
+	// 计数口径：单网口读 LAN、多网口读最后一个 eth 口，异常时回落各 WAN 物理口
+	let cnt = pick_count_device(lan_st);
 
 	for (let name in selected_names) {
 		let st = by_name[name] ?? {};
@@ -517,6 +554,18 @@ function resolve_wans(cfg_wan, dump_list, fw_zones, opts) {
 		if (is_up && dev && match(dev, /^[A-Za-z0-9_.:-]{1,32}$/) && !up_dev_seen[dev]) {
 			up_dev_seen[dev] = true;
 			push(up_devices, dev);
+		}
+		// 统计口径用物理口：PPPoE 的 pppoe-wan 计数器会随重拨清零，
+		// 物理口 ethX 从开机累计，更贴近线路实际流量（含 PPPoE/以太头，约偏高 1%）。
+		let phy = strip_vlan(st.device);
+		if (is_up && type(phy) == 'string' && length(phy) && match(phy, /^[A-Za-z0-9_.:-]{1,32}$/) && !up_phy_seen[phy]) {
+			up_phy_seen[phy] = true;
+			push(up_phy_devices, phy);
+		}
+		let count_dev = (cnt.mode == 'lan' || cnt.mode == 'last') ? cnt.device : phy;
+		if (is_up && type(count_dev) == 'string' && length(count_dev) && match(count_dev, /^[A-Za-z0-9_.:-]{1,32}$/) && !up_count_seen[count_dev]) {
+			up_count_seen[count_dev] = true;
+			push(up_count_devices, count_dev);
 		}
 		let entry_role = (role == 'lan' || name == 'lan') ? 'lan' : 'wan';
 		let gw = extract_gateway(st);
@@ -535,6 +584,7 @@ function resolve_wans(cfg_wan, dump_list, fw_zones, opts) {
 			uptime: type(st.uptime) == 'int' ? st.uptime : null,
 			device: dev,
 			phys_device: strip_vlan(st.device),
+			count_device: count_dev,
 			proto: st.proto ?? null,
 			metric: type(st.metric) == 'int' ? st.metric : null,
 			ip: st['ipv4-address']?.[0]?.address ?? null,
@@ -558,6 +608,8 @@ function resolve_wans(cfg_wan, dump_list, fw_zones, opts) {
 	let overall_bypass = !!(primary?.bypass);
 
 	sort(up_devices);
+	sort(up_phy_devices);
+	sort(up_count_devices);
 
 	return {
 		wans: wans,
@@ -569,6 +621,9 @@ function resolve_wans(cfg_wan, dump_list, fw_zones, opts) {
 		any_up: online_count > 0,
 		signature: join(',', selected_names),
 		up_devices: up_devices,
+		up_phy_devices: up_phy_devices,
+		up_count_devices: up_count_devices,
+		count_mode: cnt.mode,
 		dump_list: list,
 		by_name: by_name
 	};

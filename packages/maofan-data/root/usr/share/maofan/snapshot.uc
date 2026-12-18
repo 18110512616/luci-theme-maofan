@@ -80,13 +80,16 @@ let seen_cdev = {};
 let sum_rx = 0, sum_tx = 0, have_counters = false;
 for (let w in wan_info.wans) {
 	let wdev = w.device;
+	// 计数用物理口（pppoe-wan 的计数器会随重拨清零，物理口从开机累计）
+	let cdev = type(w.count_device) == 'string' && length(w.count_device) ? w.count_device
+		: (type(w.phys_device) == 'string' && length(w.phys_device) ? w.phys_device : wdev);
 	if (w.up && type(wdev) == 'string' && match(wdev, /^[A-Za-z0-9_.:-]{1,32}$/)) {
-		let rx = num('/sys/class/net/' + wdev + '/statistics/rx_bytes');
-		let tx = num('/sys/class/net/' + wdev + '/statistics/tx_bytes');
+		let rx = num('/sys/class/net/' + cdev + '/statistics/rx_bytes');
+		let tx = num('/sys/class/net/' + cdev + '/statistics/tx_bytes');
 		if (rx != null && tx != null) {
 			wan_counters[w.name] = { rx: rx, tx: tx };
-			if (!seen_cdev[wdev]) {
-				seen_cdev[wdev] = true;
+			if (!seen_cdev[cdev]) {
+				seen_cdev[cdev] = true;
 				sum_rx += rx;
 				sum_tx += tx;
 				have_counters = true;

@@ -3,7 +3,7 @@
 'require maofan.core as core';
 'require maofan.overlays as overlays';
 
-var VERSION = '1.3.10';
+var VERSION = '1.3.14';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var DEFAULT_VISIBLE_DEVICES = 6;
 
@@ -870,6 +870,16 @@ function mount(root, api) {
 	var settingsEpoch = 0;
 	var latestUpdateInfo = null;
 
+	// 顶部「下载/上传速率」实时通道：直接读 WAN 口字节计数器（1 秒一次），
+	// 不再等 snapshot 的 3 秒轮询；采集器不可用时自动回落到 snapshot 速率。
+	var fastTimer = null;
+	var fastPrev = null;
+	var fastEma = null;
+	var fastRateActive = false;
+	var fastMiss = 0;
+	var FAST_INTERVAL = 1000;
+	var FAST_ALPHA = 0.45;
+
 	var css = document.createElement('link');
 	css.rel = 'stylesheet';
 	css.href = (typeof L !== 'undefined' ? L.resource() : '/resources') + '/maofan/dashboard.css?v=' + VERSION + '-18';
@@ -929,6 +939,10 @@ function mount(root, api) {
 	function cleanup() {
 		stopped = true;
 		clearTimeout(timer);
+		if (fastTimer) {
+			clearInterval(fastTimer);
+			fastTimer = null;
+		}
 		observer.disconnect();
 		document.removeEventListener('visibilitychange', onVisibilityChange);
 		document.removeEventListener('keydown', onKeyDown);
@@ -2720,6 +2734,76 @@ function mount(root, api) {
 		return fallbackDeviceRates;
 	}
 
+	// 顶部「下载/上传速率」实时通道：只读 WAN 口字节计数器，1 秒一次
+	function paintFastRate(rx, tx) {
+		if (!ui || !ui.downNum || !ui.upNum)
+			return;
+		var dp = core.rateParts(rx);
+		setText(ui.downNum, dp.num);
+		setText(ui.downUnit, dp.unit);
+		var up = core.rateParts(tx);
+		setText(ui.upNum, up.num);
+		setText(ui.upUnit, up.unit);
+	}
+
+	function pollFastRate() {
+		if (stopped || !api.wanRate || !ui || !ui.downNum)
+			return;
+		if (document.hidden) {
+			fastPrev = null; // 回来时重建基线，避免把后台这段时间平均成一个假值
+			return;
+		}
+		Promise.resolve().then(function() {
+			return api.wanRate();
+		}).then(function(r) {
+			var t = r && Number(r.t);
+			var rx = r && Number(r.rx);
+			var tx = r && Number(r.tx);
+			if (!Number.isFinite(t) || !Number.isFinite(rx) || !Number.isFinite(tx)) {
+				fastMiss++;
+				if (fastMiss >= 4) { // 采集器停了/接口没了：交还给 3 秒快照显示
+					fastPrev = null;
+					fastEma = null;
+					fastRateActive = false;
+					fastMiss = 0;
+				}
+				return;
+			}
+			fastMiss = 0;
+			if (fastPrev) {
+				var dt = (t - fastPrev.t) / 1000;
+				if (dt > 0.2 && dt <= 15) {
+					var drx = rx - fastPrev.rx;
+					var dtx = tx - fastPrev.tx;
+					if (drx < 0 || dtx < 0) {
+						fastEma = null; // PPPoE 重拨 / 接口重建，重建基线
+					} else {
+						var irx = drx / dt;
+						var itx = dtx / dt;
+						fastEma = fastEma == null
+							? { rx: irx, tx: itx }
+							: {
+								rx: FAST_ALPHA * irx + (1 - FAST_ALPHA) * fastEma.rx,
+								tx: FAST_ALPHA * itx + (1 - FAST_ALPHA) * fastEma.tx
+							};
+						fastRateActive = true;
+						paintFastRate(fastEma.rx, fastEma.tx);
+					}
+				}
+			}
+			fastPrev = { t: t, rx: rx, tx: tx };
+		}).catch(function() {
+			/* 后端没有 wanrate（旧版本）时保持 snapshot 数值，不影响页面 */
+		});
+	}
+
+	function startFastRate() {
+		if (!api.wanRate || fastTimer)
+			return;
+		pollFastRate();
+		fastTimer = setInterval(pollFastRate, FAST_INTERVAL);
+	}
+
 	function updateView(s) {
 		ensureSkeleton();
 		var rates = (s === latest)
@@ -2771,13 +2855,16 @@ function mount(root, api) {
 		}
 
 		// KPI: Download & Upload with separated numeric/unit typography
-		var downP = core.rateParts(rates.rx);
-		setText(ui.downNum, downP.num);
-		setText(ui.downUnit, downP.unit);
+		// 实时通道生效时由 1 秒采样独占这两个数字，避免和 3 秒快照互相打架
+		if (!fastRateActive) {
+			var downP = core.rateParts(rates.rx);
+			setText(ui.downNum, downP.num);
+			setText(ui.downUnit, downP.unit);
 
-		var upP = core.rateParts(rates.tx);
-		setText(ui.upNum, upP.num);
-		setText(ui.upUnit, upP.unit);
+			var upP = core.rateParts(rates.tx);
+			setText(ui.upNum, upP.num);
+			setText(ui.upUnit, upP.unit);
+		}
 
 		if (!isMultiWan) {
 			ui.downNote.className = 'mf-note';
@@ -3279,6 +3366,7 @@ function mount(root, api) {
 	}
 
 	root.appendChild(el('p', 'mf-note', '正在读取路由器数据…'));
+	startFastRate();
 	tick();
 	return cleanup;
 }

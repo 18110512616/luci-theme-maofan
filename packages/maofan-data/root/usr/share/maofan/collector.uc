@@ -207,6 +207,8 @@ let wan_device = null;
 let wan_names = [];
 let wan_sig = '';
 let wan_up_devices = [];
+let wan_up_phy_devices = [];
+let wan_up_count_devices = [];
 let wan_samples = [];
 let wan_latest = null;
 let wan_rates = {};
@@ -813,6 +815,8 @@ let init_wan_info = discover_wans(cfg, ubus_call);
 wan_names = map(init_wan_info.wans, w => w.name);
 wan_sig = init_wan_info.signature;
 wan_up_devices = init_wan_info.up_devices;
+wan_up_phy_devices = init_wan_info.up_phy_devices ?? [];
+wan_up_count_devices = init_wan_info.up_count_devices ?? [];
 let existing = load_existing(time(), init_wan_info);
 if (existing) {
 	wan_device = existing.device;
@@ -863,6 +867,8 @@ function write_history(now, mono, primary_name) {
 		wans: wan_names,
 		device: wan_device,
 		up_devices: wan_up_devices,
+		up_phy_devices: wan_up_phy_devices,
+		up_count_devices: wan_up_count_devices,
 		cpu_percent: cpu_percent,
 		gateway_latency_ms: gateway_latency_ms,
 		gateway_latency_ip: gateway_latency_ip,
@@ -903,12 +909,22 @@ while (running) {
 	wan_names = map(wan_info.wans, w => w.name);
 	wan_sig = wan_info.signature;
 	wan_up_devices = wan_info.up_devices;
+	wan_up_phy_devices = wan_info.up_phy_devices ?? [];
+	wan_up_count_devices = wan_info.up_count_devices ?? [];
 	wan_device = primary?.device ?? null;
+
+	// 计数口径由 wan.uc 决定：单网口读 LAN、多网口读最后一个 eth 口，
+	// 异常情况回落该 WAN 的物理口（pppoe-wan 计数器会随重拨归零，物理口从开机累计）
+	let phy_of = function(w) {
+		if (type(w.count_device) == 'string' && length(w.count_device))
+			return w.count_device;
+		return type(w.phys_device) == 'string' && length(w.phys_device) ? w.phys_device : w.device;
+	};
 
 	let cur_devs = [];
 	let seen_dev = {};
 	for (let w in wan_info.wans) {
-		let dev = w.device;
+		let dev = phy_of(w);
 		if (!w.up || type(dev) != 'string' || !match(dev, /^[A-Za-z0-9_.:-]{1,32}$/) || seen_dev[dev])
 			continue;
 		seen_dev[dev] = true;
@@ -924,8 +940,9 @@ while (running) {
 
 		let next_rates = {};
 		for (let w in wan_info.wans) {
-			if (w.up && w.device && res.per_dev[w.device]) {
-				let r = res.per_dev[w.device];
+			let dev = phy_of(w);
+			if (w.up && dev && res.per_dev[dev]) {
+				let r = res.per_dev[dev];
 				next_rates[w.name] = { time: now, rx: r.rx, tx: r.tx };
 			}
 		}
